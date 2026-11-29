@@ -1,9 +1,10 @@
 from __future__ import annotations
 
+import math
+from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from statistics import mean, median
 from time import perf_counter
-from typing import Callable
 
 from launchlens.client import GroqClient
 
@@ -21,14 +22,18 @@ class BenchmarkResult:
 
     def to_dict(self) -> dict[str, object]:
         return asdict(self)
-    
+
+
 class BenchmarkRunner:
     def __init__(self, factory: Callable[[str], GroqClient]) -> None:
         self.factory = factory
 
-    def run(self, models: list[str], prompt: str, rounds: int) -> list[BenchmarkResult]:
+    def run(
+        self, models: list[str], prompt: str, rounds: int
+    ) -> list[BenchmarkResult]:
         if not models or rounds < 1:
             raise ValueError("models and positive rounds are required")
+
         results: list[BenchmarkResult] = []
         for model in models:
             samples: list[float] = []
@@ -41,11 +46,25 @@ class BenchmarkRunner:
                     samples.append((perf_counter() - started) * 1000)
                 except Exception:
                     failures += 1
+
             ordered = sorted(samples)
-            p95 = ordered[min(len(ordered) - 1, max(0, int(len(ordered) *
-                        0.95) - 1))] if ordered else 0.0
-            results.append(BenchmarkResult(model, rounds, len(samples),
-                            failures, round(mean(samples), 2) if samples else 0.0,
-                            round(median(samples), 2) if samples else 0.0, round(p95, 2),
-                            tuple(round(item, 2) for item in samples)))
+            p95 = (
+                ordered[
+                    min(len(ordered) - 1, max(0, math.ceil(len(ordered) * 0.95) - 1))
+                ]
+                if ordered
+                else 0.0
+            )
+            results.append(
+                BenchmarkResult(
+                    model=model,
+                    rounds=rounds,
+                    successful=len(samples),
+                    failed=failures,
+                    average_ms=round(mean(samples), 2) if samples else 0.0,
+                    median_ms=round(median(samples), 2) if samples else 0.0,
+                    p95_ms=round(p95, 2),
+                    samples=tuple(round(item, 2) for item in samples),
+                )
+            )
         return results
