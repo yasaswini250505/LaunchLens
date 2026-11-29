@@ -216,7 +216,7 @@ launchlens gen architecture https://github.com/yourname/your-project --stream
 Every generation is **automatically saved** to `~/Downloads/` with a descriptive name:
 
 ```text
-~/Downloads/PromptPilot-architecture-2026-11-29.md
+~/Downloads/my-project-architecture-2026-11-29.md
 ~/Downloads/my-project-readme-2026-11-29.md
 ```
 
@@ -233,7 +233,7 @@ List saved artifacts:
 ```bash
 launchlens list            # newest first, last 20
 launchlens ls -n 50        # alias, last 50
-launchlens open PromptPilot-readme-2026-11-29.md   # open with default app
+launchlens open my-project-readme-2026-11-29.md   # open with default app
 ```
 
 Clean old artifacts:
