@@ -3,7 +3,8 @@ from typing import Final, Literal
 from launchlens.constants import DEFAULT_MAX_CONTEXT_CHARS, MAX_PROMPT_CHARS
 
 ArtifactKind = Literal[
-    "readme", "pitch", "resume", "interview", "roadmap", "architecture"
+    "readme", "pitch", "resume", "interview", "roadmap", "architecture",
+    "changelog", "contributing", "deploy", "testing", "api",
 ]
 
 INSTRUCTIONS: dict[ArtifactKind, str] = {
@@ -30,6 +31,31 @@ INSTRUCTIONS: dict[ArtifactKind, str] = {
     "architecture": (
         "Explain the architecture, data flow, important modules, concurrency "
         "choices, and trade-offs in an interview-friendly format."
+    ),
+    "changelog": (
+        "Write a CHANGELOG.md in Keep a Changelog format. Group changes into "
+        "Added, Changed, Fixed, and Removed based only on what is visible in "
+        "the project snapshot."
+    ),
+    "contributing": (
+        "Write a CONTRIBUTING.md with setup instructions, coding style, branch "
+        "naming, commit message conventions, PR process, and code of conduct "
+        "pointer — all inferred from the visible project structure."
+    ),
+    "deploy": (
+        "Write step-by-step deployment instructions covering local development, "
+        "environment variables, Docker if a Dockerfile exists, and production "
+        "checklist. Base every step on files actually present in the snapshot."
+    ),
+    "testing": (
+        "Create a testing strategy document: what test frameworks are used, "
+        "how to run tests, what areas are covered, and what is missing. "
+        "Only reference test files and patterns visible in the snapshot."
+    ),
+    "api": (
+        "Generate API documentation listing every public function, class, CLI "
+        "command, and endpoint with its signature, parameters, return values, "
+        "and a short description — derived only from visible source code."
     ),
 }
 

@@ -4,11 +4,12 @@
 
 [![Python](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](#license)
-[![Tests](https://img.shields.io/badge/tests-38%20passing-brightgreen.svg)](#testing)
+[![Tests](https://img.shields.io/badge/tests-60%20passing-brightgreen.svg)](#testing)
 
 LaunchLens is a **Groq-powered CLI** that reads a local folder or a GitHub
 repository and generates polished career artifacts — READMEs, architecture
-explanations, pitch scripts, resume bullets, interview Q&A, and roadmaps.
+explanations, pitch scripts, resume bullets, interview Q&A, roadmaps, changelogs,
+contributing guides, deployment docs, testing strategies, and API documentation.
 
 It is built for students, internship applicants, open-source contributors, and
 developers preparing for technical interviews.
@@ -22,12 +23,15 @@ developers preparing for technical interviews.
 | 🔍 **Smart scanning** | Reads source, config, docs, and manifests — excludes secrets, `.git`, `node_modules`, build output |
 | 🛡️ **Secret protection** | `.env`, private keys, certificates, and credential files are never sent to the API |
 | 📦 **Bounded context** | Each file capped at 25K chars; total prompt budgeted to fit model limits automatically |
-| 🤖 **6 artifact types** | `readme`, `architecture`, `pitch`, `resume`, `interview`, `roadmap` |
+| 🤖 **11 artifact types** | `readme`, `architecture`, `pitch`, `resume`, `interview`, `roadmap`, `changelog`, `contributing`, `deploy`, `testing`, `api` |
 | 🚫 **Anti-hallucination** | Prompts explicitly instruct the model to only reference files that exist in the snapshot |
 | ⚡ **Streaming** | Token-by-token output with `--stream` via SSE |
 | 💾 **Auto-save** | Every artifact is automatically saved to `~/Downloads/` with a descriptive filename |
+| 🌐 **HTML export** | Export any artifact as styled HTML with `--format` |
 | 📋 **JSON mode** | Clean machine-readable output with `--json` for scripts and CI |
 | 📊 **Benchmarking** | Compare latency across Groq models with `--model` and `--rounds` |
+| 💬 **Interactive chat** | Multi-turn Q&A about a project with conversation history (`chat`) |
+| 📊 **Project stats** | Extended statistics: languages, CI, tests, README, Dockerfile, LICENSE |
 | 🔁 **Retries & timeouts** | Automatic retry on transient HTTP failures; configurable timeout |
 | 🪟 **Windows release** | PyInstaller executable built via GitHub Actions on tag push |
 
@@ -61,7 +65,7 @@ developers preparing for technical interviews.
       └──────┬──────┘
              ▼
    Plain text to terminal  +  auto-saved to ~/Downloads/
-   or JSON with --json
+   or JSON with --json  +  HTML export
 ```
 
 ---
@@ -114,11 +118,13 @@ LAUNCHLENS_MAX_FILE_CHARS=25000
 LAUNCHLENS_MAX_CONTEXT_CHARS=20000
 ```
 
-Or save the key in the per-user config (so you don't need `.env`):
+Or save the key in the per-user config:
 
 ```bash
 launchlens set-key                  # prompts securely for the key
 launchlens set-model openai/gpt-oss-20b
+launchlens config                   # view current settings (key masked)
+launchlens models                   # list available Groq models
 ```
 
 Config file locations:
@@ -131,36 +137,79 @@ Config file locations:
 
 ---
 
-## 📖 Usage
-
-### Commands
+## 📖 Commands
 
 | Command | Alias | Description |
 | --- | --- | --- |
-| `launchlens inspect SOURCE` | `launchlens insp` | Analyze project structure (no API call) |
-| `launchlens generate KIND SOURCE` | `launchlens gen` | Generate a career artifact |
-| `launchlens benchmark SOURCE` | `launchlens bench` | Compare model latency |
+| `launchlens inspect SOURCE` | `insp` | Analyze project structure (no API call) |
+| `launchlens stats SOURCE` | — | Extended project statistics |
+| `launchlens generate KIND SOURCE` | `gen` | Generate a career artifact |
+| `launchlens export KIND SOURCE` | — | Generate + export as styled HTML |
+| `launchlens benchmark SOURCE` | `bench` | Compare model latency |
+| `launchlens chat SOURCE` | — | Interactive Q&A about the project |
+| `launchlens list` | `ls` | List saved artifacts in `~/Downloads` |
+| `launchlens open NAME` | — | Open a saved artifact with default app |
+| `launchlens clean [--days N] [--dry-run]` | — | Remove old saved artifacts |
+| `launchlens config` | — | Show current configuration (key masked) |
+| `launchlens models` | — | List available Groq models |
 | `launchlens set-key` | — | Save Groq API key locally |
 | `launchlens set-model MODEL` | — | Set default model |
 
 `SOURCE` = local directory path or `https://github.com/owner/repo` URL.
-Add `--ref BRANCH` to target a specific branch.
+Add `--ref BRANCH` to analyze a specific branch.
 
-### Generate artifacts
+### Available artifact kinds
+
+`readme` · `architecture` · `pitch` · `resume` · `interview` · `roadmap`
+· `changelog` · `contributing` · `deploy` · `testing` · `api`
+
+---
+
+## 📖 Usage
+
+### Inspect a project
 
 ```bash
-# Full command
-launchlens generate architecture https://github.com/trinay126/PromptPilot --ref main
-
-# Short alias — same thing
-launchlens gen architecture https://github.com/trinay126/PromptPilot --ref main
-
-# Local project
-launchlens gen readme ./my-project
-launchlens gen pitch ./my-project --stream
+launchlens insp ./my-project
+launchlens --json insp ./my-project
+launchlens insp https://github.com/psf/requests --ref main
 ```
 
-**Available kinds:** `readme` · `architecture` · `pitch` · `resume` · `interview` · `roadmap`
+`inspect` performs no Groq request. It reports file paths, line counts, language
+counts, and any files that were truncated at the configured character limit.
+
+### Show project stats
+
+```bash
+launchlens stats ./my-project
+launchlens --json stats https://github.com/psf/requests
+```
+
+Reports total files, lines, bytes, languages, project features (tests, README,
+Dockerfile, CI, LICENSE), largest files, and truncated files.
+
+### Generate portfolio artifacts
+
+```bash
+launchlens gen readme ./my-project
+launchlens gen architecture ./my-project
+launchlens gen pitch ./my-project --stream
+launchlens gen resume ./my-project > resume-bullets.txt
+launchlens gen interview ./my-project
+launchlens gen roadmap https://github.com/yourname/your-project --ref main
+launchlens gen changelog ./my-project
+launchlens gen contributing ./my-project
+launchlens gen deploy ./my-project
+launchlens gen testing ./my-project
+launchlens gen api ./my-project
+```
+
+Stream tokens to the terminal:
+
+```bash
+launchlens gen pitch ./my-project --stream
+launchlens gen architecture https://github.com/yourname/your-project --stream
+```
 
 ### Auto-save to Downloads
 
@@ -179,20 +228,51 @@ launchlens gen pitch ./my-app -o ~/Documents/      # custom directory
 launchlens gen pitch ./my-app --no-save            # skip auto-save
 ```
 
-### Output options
+List saved artifacts:
 
 ```bash
-launchlens gen architecture ./my-app               # plain text, full output, auto-saved
-launchlens gen architecture ./my-app --stream      # stream tokens live
-launchlens --json gen pitch ./my-app               # machine-readable JSON
-launchlens gen readme ./my-app -m openai/gpt-oss-120b   # use a different model
+launchlens list            # newest first, last 20
+launchlens ls -n 50        # alias, last 50
+launchlens open PromptPilot-readme-2026-11-29.md   # open with default app
 ```
 
-### Inspect without spending API quota
+Clean old artifacts:
 
 ```bash
-launchlens insp ./my-project
-launchlens --json insp https://github.com/psf/requests | jq '.languages'
+launchlens clean           # remove artifacts older than 30 days
+launchlens clean --days 7  # remove artifacts older than 7 days
+launchlens clean --dry-run # preview what would be removed
+```
+
+### Export as HTML
+
+```bash
+launchlens export readme ./my-app -o my-readme.html
+launchlens export pitch ./my-app -o ~/Documents/   # saves as demo-pitch-YYYY-MM-DD.html
+launchlens export architecture ./my-app --no-save  # print HTML to stdout
+```
+
+### Interactive chat
+
+Ask questions about your project in a multi-turn conversation:
+
+```bash
+launchlens chat ./my-project
+launchlens chat https://github.com/psf/requests --ref main
+launchlens chat ./my-project -m openai/gpt-oss-120b
+```
+
+Type your question, or `:q` to quit. Each answer uses the full project snapshot
+and remembers previous turns.
+
+### JSON for automation
+
+```bash
+launchlens --json gen pitch ./my-app > pitch.json
+launchlens --json gen readme ./my-app --stream > readme.json
+launchlens --json inspect ./my-app | jq '.languages'
+launchlens --json stats ./my-app
+launchlens --json models
 ```
 
 ### Benchmark models
@@ -207,21 +287,6 @@ launchlens bench ./my-project \
 
 Reports success count, average, median, and p95 latency per model.
 
-### JSON output example
-
-```json
-{
-  "artifact_type": "resume",
-  "source": "./expense-tracker",
-  "model": "openai/gpt-oss-20b",
-  "content": "• Built a Python CLI that ...",
-  "files_analyzed": 18,
-  "lines_analyzed": 1432,
-  "elapsed_ms": 638.4,
-  "created_at": "2026-11-29T14:30:00Z"
-}
-```
-
 ---
 
 ## 🧪 Testing
@@ -231,8 +296,9 @@ python -m pytest                          # run all tests
 python -m pytest --cov=launchlens --cov-report=term-missing   # with coverage
 ```
 
-38 tests covering source resolution, scanner policy, HTTP transport (via `respx`),
-SSE streaming, benchmarking, prompts, config, UI, and CLI. No Groq quota spent.
+60 tests covering source resolution, scanner policy, HTTP transport (via `respx`),
+SSE streaming, benchmarking, prompts, config, extras, UI, CLI, artifact export,
+project stats, and saved-artifact management. No Groq quota spent.
 
 ---
 
@@ -251,14 +317,15 @@ launchlens/
 │   ├── scanner.py              # file collection, secret exclusion, truncation
 │   ├── schemas.py              # Pydantic models: snapshot, request, response, config
 │   ├── prompts.py              # artifact instructions + bounded prompt builder
-│   ├── client.py               # Groq REST/SSE client with retries & timeouts
+│   ├── client.py               # Groq REST/SSE client with retries, chat, list_models
 │   ├── benchmark.py            # model latency comparison
 │   ├── config.py               # ConfigStore: file + env var loading
 │   ├── ui.py                   # terminal output, JSON, auto-save to Downloads
+│   ├── extras.py               # stats, HTML export, saved-artifact list/clean/open
 │   ├── constants.py            # limits, supported extensions, sensitive patterns
 │   ├── decorators.py           # @timed, @retry_api
 │   └── errors.py               # typed exceptions
-├── tests/                      # 38 tests (pytest + respx)
+├── tests/                      # 60 tests (pytest + respx)
 ├── scripts/
 │   └── build_windows.ps1       # PyInstaller build for Windows releases
 └── .github/workflows/

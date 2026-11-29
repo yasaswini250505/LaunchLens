@@ -50,6 +50,11 @@ class GroqClient:
             stream=stream,
         )
 
+    def _request_messages(
+        self, messages: list[ChatMessage], stream: bool = False
+    ) -> ChatRequest:
+        return ChatRequest(model=self.model, messages=messages, stream=stream)
+
     @timed
     @retry_api()
     def complete(self, prompt: str) -> ChatResponse:
@@ -72,6 +77,53 @@ class GroqClient:
             return ChatResponse.model_validate(response.json())
         except (ValueError, TypeError) as error:
             raise ResponseError("unexpected Groq response JSON") from error
+
+    @timed
+    @retry_api()
+    def chat(self, messages: list[ChatMessage]) -> ChatResponse:
+        """Multi-turn conversation: send full message history."""
+        try:
+            response = self.http.post(
+                "/chat/completions",
+                json=self._request_messages(messages).model_dump(),
+            )
+        except httpx.TimeoutException as error:
+            raise APIError("Groq request timed out") from error
+        except httpx.HTTPError as error:
+            raise APIError(f"network error: {error}") from error
+
+        if response.is_error:
+            raise APIError(
+                f"Groq returned HTTP {response.status_code}: "
+                f"{response.text[:400]}",
+                response.status_code,
+            )
+        try:
+            return ChatResponse.model_validate(response.json())
+        except (ValueError, TypeError) as error:
+            raise ResponseError("unexpected Groq response JSON") from error
+
+    @retry_api()
+    def list_models(self) -> list[str]:
+        """Fetch available model IDs from Groq."""
+        try:
+            response = self.http.get("/models")
+        except httpx.TimeoutException as error:
+            raise APIError("Groq request timed out") from error
+        except httpx.HTTPError as error:
+            raise APIError(f"network error: {error}") from error
+
+        if response.is_error:
+            raise APIError(
+                f"Groq returned HTTP {response.status_code}: "
+                f"{response.text[:400]}",
+                response.status_code,
+            )
+        data = response.json()
+        models = data.get("data", [])
+        return sorted(
+            m["id"] for m in models if isinstance(m, dict) and "id" in m
+        )
 
     def stream(
         self, prompt: str, on_token: Callable[[str], None] | None = None

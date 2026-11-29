@@ -20,6 +20,11 @@ def test_all_documented_artifact_kinds_are_supported() -> None:
         "interview",
         "roadmap",
         "architecture",
+        "changelog",
+        "contributing",
+        "deploy",
+        "testing",
+        "api",
     }
 
 
@@ -44,3 +49,41 @@ def test_prompt_stays_within_limit_when_context_budget_is_max() -> None:
 
     assert len(prompt) <= MAX_PROMPT_CHARS
     assert "truncated to fit the model context" in prompt
+
+
+def test_new_artifact_kinds_have_instructions() -> None:
+    for kind in ("changelog", "contributing", "deploy", "testing", "api"):
+        prompt = build_prompt(kind, "Project: demo\n--- main.py ---\nprint('hi')")
+        assert len(prompt) > 0
+        assert "Project: demo" in prompt
+
+
+def test_changelog_uses_keep_a_changelog_format() -> None:
+    prompt = build_prompt(
+        "changelog", "Project: demo\n--- CHANGELOG.md ---\n# Changelog"
+    )
+    assert "Keep a Changelog" in prompt
+
+
+def test_deploy_mentions_docker() -> None:
+    prompt = build_prompt(
+        "deploy",
+        "Project: demo\n--- Dockerfile ---\nFROM python:3.11\n--- app.py ---\nprint('hi')",
+    )
+    assert "Docker" in prompt
+
+
+def test_testing_references_tests() -> None:
+    prompt = build_prompt(
+        "testing",
+        "Project: demo\n--- tests/test_app.py ---\ndef test_hello():\n    pass",
+    )
+    assert "testing" in prompt.lower()
+
+
+def test_api_documents_public_functions() -> None:
+    prompt = build_prompt(
+        "api",
+        "Project: demo\n--- main.py ---\ndef greet(name: str) -> str:\n    return f\"Hi {name}\"",
+    )
+    assert "greet" in prompt or "function" in prompt.lower()
