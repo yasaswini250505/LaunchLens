@@ -8,7 +8,13 @@ from pydantic import ValidationError
 from rich import print as rprint
 
 from launchlens.errors import LaunchLensError
-from launchlens.extras import clean_saved_artifacts, export_html, list_saved_artifacts, open_file
+from launchlens.extras import (
+    clean_saved_artifacts,
+    downloads_dir,
+    export_html,
+    list_saved_artifacts,
+    open_file,
+)
 from launchlens.prompts import ARTIFACT_KINDS, ArtifactKind
 from launchlens.service import LaunchLensService
 from launchlens.ui import (
@@ -296,7 +302,7 @@ def open_artifact(
 ) -> None:
     """Open a saved artifact with the default application."""
     try:
-        downloads = Path.home() / "Downloads"
+        downloads = downloads_dir()
         target = downloads / name
         if not target.is_file():
             # Fall back to fuzzy match

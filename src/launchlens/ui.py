@@ -68,7 +68,9 @@ def save_artifact(
 ) -> Path:
     """Save the artifact to disk. Defaults to ~/Downloads with a good name."""
     if output is None:
-        target = Path.home() / "Downloads" / artifact_filename(artifact)
+        from launchlens.extras import downloads_dir
+
+        target = downloads_dir() / artifact_filename(artifact)
     else:
         target = Path(output).expanduser()
         if target.is_dir():

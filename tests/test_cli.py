@@ -312,6 +312,7 @@ def test_models_output(tmp_path, monkeypatch, config_store) -> None:
     import httpx
 
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+    monkeypatch.setenv("GROQ_API_KEY", "test-key")
 
     with respx.mock:
         route = respx.get("https://api.groq.com/openai/v1/models")

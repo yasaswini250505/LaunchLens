@@ -15,7 +15,13 @@ ARTIFACT_PATTERN_SUFFIX = ".md"
 
 
 def downloads_dir() -> Path:
-    return Path.home() / "Downloads"
+    """Return the user's Downloads directory.
+
+    Honors the ``HOME`` environment variable so tests (and alternative
+    home layouts) can redirect downloads to a temporary location.
+    """
+    home = os.environ.get("HOME") or str(Path.home())
+    return Path(home) / "Downloads"
 
 
 def list_saved_artifacts(directory: Path | None = None) -> list[Path]:
