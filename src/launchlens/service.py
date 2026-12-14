@@ -34,14 +34,15 @@ class LaunchLensService:
             resolved.cleanup()
             raise
 
-    def _client(self, model: str | None = None) -> GroqClient:
+    def _client(self, model: str | None = None, max_tokens: int | None = None) -> GroqClient:
         key = self.config_store.api_key()
         if not key or not key.strip():
             raise ConfigurationError(
                 "Set GROQ_API_KEY or run launchlens set-key."
             )
         return GroqClient(
-            key, model or self.config.model, self.config.timeout_seconds
+            key, model or self.config.model, self.config.timeout_seconds,
+            max_tokens=max_tokens,
         )
 
     def generate(
@@ -50,14 +51,16 @@ class LaunchLensService:
         kind: ArtifactKind,
         model: str | None = None,
         ref: str | None = None,
+        max_tokens: int | None = None,
     ) -> GeneratedArtifact:
         resolved, snapshot = self.resolve_and_scan(source, ref)
         started = perf_counter()
         try:
             context = snapshot.render_context(self.config.max_context_chars)
-            with self._client(model) as client:
+            with self._client(model, max_tokens) as client:
                 response = client.complete(
-                    build_prompt(kind, context, self.config.max_context_chars)
+                    build_prompt(kind, context, self.config.max_context_chars),
+                    max_tokens=max_tokens,
                 )
             return GeneratedArtifact(
                 artifact_type=kind,
@@ -78,15 +81,17 @@ class LaunchLensService:
         on_token: Callable[[str], None] | None = None,
         model: str | None = None,
         ref: str | None = None,
+        max_tokens: int | None = None,
     ) -> GeneratedArtifact:
         resolved, snapshot = self.resolve_and_scan(source, ref)
         started = perf_counter()
         try:
             context = snapshot.render_context(self.config.max_context_chars)
-            with self._client(model) as client:
+            with self._client(model, max_tokens) as client:
                 text = client.stream(
                     build_prompt(kind, context, self.config.max_context_chars),
                     on_token=on_token,
+                    max_tokens=max_tokens,
                 )
             return GeneratedArtifact(
                 artifact_type=kind,
@@ -139,6 +144,7 @@ class LaunchLensService:
         source: str,
         model: str | None = None,
         ref: str | None = None,
+        max_tokens: int | None = None,
     ) -> None:
         """Interactive Q&A about a project (keeps conversation history)."""
         resolved, snapshot = self.resolve_and_scan(source, ref)
@@ -178,7 +184,7 @@ class LaunchLensService:
                 ) > budget:
                     messages.pop(1)
                 with self._client(model) as client:
-                    response = client.chat(messages)
+                    response = client.chat(messages, max_tokens=max_tokens)
                 answer = response.text
                 print(f"\nLaunchLens: {answer}\n")
                 messages.append(

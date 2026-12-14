@@ -171,7 +171,7 @@ class ChatRequest(BaseModel):
     model: str = Field(default=DEFAULT_MODEL, min_length=2)
     messages: list[ChatMessage] = Field(min_length=1)
     temperature: float = Field(default=0.2, ge=0, le=2)
-    max_completion_tokens: int = Field(default=1200, gt=0, le=8192)
+    max_completion_tokens: int = Field(default=4096, gt=0, le=8192)
     stream: bool = False
 
 

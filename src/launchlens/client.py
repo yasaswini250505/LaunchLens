@@ -18,10 +18,12 @@ class GroqClient:
         model: str,
         timeout_seconds: float = 60.0,
         base_url: str = GROQ_BASE_URL,
+        max_tokens: int | None = None,
     ) -> None:
         if not api_key.strip():
             raise ValueError("Groq API key cannot be blank")
         self.model = model
+        self.max_tokens = max_tokens
         self.http = httpx.Client(
             base_url=base_url,
             timeout=httpx.Timeout(timeout_seconds),
@@ -37,7 +39,13 @@ class GroqClient:
     def __exit__(self, exc_type, exc_value, traceback) -> None:
         self.http.close()
 
-    def _request(self, prompt: str, stream: bool = False) -> ChatRequest:
+    def _request(
+        self, prompt: str, stream: bool = False, max_tokens: int | None = None
+    ) -> ChatRequest:
+        effective_max = max_tokens or self.max_tokens
+        kwargs: dict = {}
+        if effective_max is not None:
+            kwargs["max_completion_tokens"] = effective_max
         return ChatRequest(
             model=self.model,
             messages=[
@@ -48,19 +56,30 @@ class GroqClient:
                 ChatMessage(role="user", content=prompt),
             ],
             stream=stream,
+            **kwargs,
         )
 
     def _request_messages(
-        self, messages: list[ChatMessage], stream: bool = False
+        self, messages: list[ChatMessage], stream: bool = False,
+        max_tokens: int | None = None,
     ) -> ChatRequest:
-        return ChatRequest(model=self.model, messages=messages, stream=stream)
+        effective_max = max_tokens or self.max_tokens
+        kwargs: dict = {}
+        if effective_max is not None:
+            kwargs["max_completion_tokens"] = effective_max
+        return ChatRequest(
+            model=self.model, messages=messages, stream=stream, **kwargs,
+        )
 
     @timed
     @retry_api()
-    def complete(self, prompt: str) -> ChatResponse:
+    def complete(
+        self, prompt: str, max_tokens: int | None = None
+    ) -> ChatResponse:
         try:
             response = self.http.post(
-                "/chat/completions", json=self._request(prompt).model_dump()
+                "/chat/completions",
+                json=self._request(prompt, False, max_tokens).model_dump(),
             )
         except httpx.TimeoutException as error:
             raise APIError("Groq request timed out") from error
@@ -80,12 +99,14 @@ class GroqClient:
 
     @timed
     @retry_api()
-    def chat(self, messages: list[ChatMessage]) -> ChatResponse:
+    def chat(
+        self, messages: list[ChatMessage], max_tokens: int | None = None
+    ) -> ChatResponse:
         """Multi-turn conversation: send full message history."""
         try:
             response = self.http.post(
                 "/chat/completions",
-                json=self._request_messages(messages).model_dump(),
+                json=self._request_messages(messages, False, max_tokens).model_dump(),
             )
         except httpx.TimeoutException as error:
             raise APIError("Groq request timed out") from error
@@ -126,7 +147,10 @@ class GroqClient:
         )
 
     def stream(
-        self, prompt: str, on_token: Callable[[str], None] | None = None
+        self,
+        prompt: str,
+        on_token: Callable[[str], None] | None = None,
+        max_tokens: int | None = None,
     ) -> str:
         """Read Groq Server-Sent Events and yield text deltas through a callback."""
         chunks: list[str] = []
@@ -134,7 +158,7 @@ class GroqClient:
             with self.http.stream(
                 "POST",
                 "/chat/completions",
-                json=self._request(prompt, True).model_dump(),
+                json=self._request(prompt, True, max_tokens).model_dump(),
             ) as response:
                 if response.is_error:
                     response.read()

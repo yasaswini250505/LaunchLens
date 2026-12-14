@@ -73,7 +73,7 @@ def test_generate_saves_to_downloads(
         def __exit__(self, *args):
             return None
 
-        def complete(self, prompt: str) -> ChatResponse:
+        def complete(self, prompt: str, max_tokens: int | None = None) -> ChatResponse:
             return ChatResponse(
                 id="1",
                 model="test-model",
@@ -88,7 +88,7 @@ def test_generate_saves_to_downloads(
             )
 
     monkeypatch.setattr(
-        LaunchLensService, "_client", lambda self, model=None: FakeClient()
+        LaunchLensService, "_client", lambda self, model=None, max_tokens=None: FakeClient()
     )
 
     result = runner.invoke(app, ["gen", "pitch", str(project)])
@@ -116,7 +116,7 @@ def test_generate_no_save_skips_file(
         def __exit__(self, *args):
             return None
 
-        def complete(self, prompt: str) -> ChatResponse:
+        def complete(self, prompt: str, max_tokens: int | None = None) -> ChatResponse:
             return ChatResponse(
                 id="1",
                 model="test-model",
@@ -131,7 +131,7 @@ def test_generate_no_save_skips_file(
             )
 
     monkeypatch.setattr(
-        LaunchLensService, "_client", lambda self, model=None: FakeClient()
+        LaunchLensService, "_client", lambda self, model=None, max_tokens=None: FakeClient()
     )
 
     result = runner.invoke(app, ["gen", "pitch", str(project), "--no-save"])
@@ -158,7 +158,7 @@ def test_generate_output_to_custom_path(
         def __exit__(self, *args):
             return None
 
-        def complete(self, prompt: str) -> ChatResponse:
+        def complete(self, prompt: str, max_tokens: int | None = None) -> ChatResponse:
             return ChatResponse(
                 id="1",
                 model="test-model",
@@ -173,7 +173,7 @@ def test_generate_output_to_custom_path(
             )
 
     monkeypatch.setattr(
-        LaunchLensService, "_client", lambda self, model=None: FakeClient()
+        LaunchLensService, "_client", lambda self, model=None, max_tokens=None: FakeClient()
     )
 
     target = tmp_path / "my-output.md"
@@ -204,7 +204,7 @@ def test_gen_changelog_saves(
         def __exit__(self, *args):
             return None
 
-        def complete(self, prompt: str) -> ChatResponse:
+        def complete(self, prompt: str, max_tokens: int | None = None) -> ChatResponse:
             return ChatResponse(
                 id="1",
                 model="test-model",
@@ -219,7 +219,7 @@ def test_gen_changelog_saves(
             )
 
     monkeypatch.setattr(
-        LaunchLensService, "_client", lambda self, model=None: FakeClient()
+        LaunchLensService, "_client", lambda self, model=None, max_tokens=None: FakeClient()
     )
 
     result = runner.invoke(app, ["gen", "changelog", str(project)])
@@ -246,7 +246,7 @@ def test_gen_deploy_saves(
         def __exit__(self, *args):
             return None
 
-        def complete(self, prompt: str) -> ChatResponse:
+        def complete(self, prompt: str, max_tokens: int | None = None) -> ChatResponse:
             return ChatResponse(
                 id="1",
                 model="test-model",
@@ -261,7 +261,7 @@ def test_gen_deploy_saves(
             )
 
     monkeypatch.setattr(
-        LaunchLensService, "_client", lambda self, model=None: FakeClient()
+        LaunchLensService, "_client", lambda self, model=None, max_tokens=None: FakeClient()
     )
 
     result = runner.invoke(app, ["gen", "deploy", str(project)])
@@ -369,7 +369,7 @@ def test_export_html_saves(
         def __exit__(self, *args):
             return None
 
-        def complete(self, prompt: str) -> ChatResponse:
+        def complete(self, prompt: str, max_tokens: int | None = None) -> ChatResponse:
             return ChatResponse(
                 id="1",
                 model="test-model",
@@ -384,7 +384,7 @@ def test_export_html_saves(
             )
 
     monkeypatch.setattr(
-        LaunchLensService, "_client", lambda self, model=None: FakeClient()
+        LaunchLensService, "_client", lambda self, model=None, max_tokens=None: FakeClient()
     )
 
     result = runner.invoke(app, ["export", "readme", str(project)])

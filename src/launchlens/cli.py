@@ -118,6 +118,9 @@ def generate(
     no_save: bool = typer.Option(
         False, "--no-save", help="Do not auto-save to ~/Downloads."
     ),
+    max_tokens: int = typer.Option(
+        None, "--max-tokens", "-t", help="Max completion tokens (default 4096)."
+    ),
 ) -> None:
     """Generate a portfolio artifact from a local folder or GitHub URL."""
     artifact_kind = validate_kind(kind)
@@ -144,7 +147,7 @@ def generate(
                 print("\n")
         else:
             artifact = service.generate(
-                source, artifact_kind, model=model, ref=ref
+                source, artifact_kind, model=model, ref=ref, max_tokens=max_tokens
             )
 
         if is_json(ctx):
@@ -390,13 +393,17 @@ def models(
 
 @app.command()
 def chat(
+    ctx: typer.Context,
     source: str = typer.Argument(...),
     ref: str | None = typer.Option(None, "--ref"),
     model: str | None = typer.Option(None, "--model", "-m"),
+    max_tokens: int = typer.Option(
+        None, "--max-tokens", "-t", help="Max completion tokens (default 4096)."
+    ),
 ) -> None:
     """Interactive Q&A about a project (keeps conversation history)."""
     try:
-        LaunchLensService().chat(source, model=model, ref=ref)
+        LaunchLensService().chat(source, model=model, ref=ref, max_tokens=max_tokens)
     except (LaunchLensError, ValidationError) as error:
         handle_error(ctx, error)
 

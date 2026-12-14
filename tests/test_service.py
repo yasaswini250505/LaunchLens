@@ -11,7 +11,7 @@ class FakeClient:
     def __exit__(self, *args):
         return None
 
-    def complete(self, prompt: str) -> ChatResponse:
+    def complete(self, prompt: str, max_tokens: int | None = None) -> ChatResponse:
         self.prompts.append(prompt)
         return ChatResponse(
             id="1",
@@ -26,7 +26,7 @@ class FakeClient:
             ],
         )
 
-    def stream(self, prompt: str, on_token=None) -> str:
+    def stream(self, prompt: str, on_token=None, max_tokens: int | None = None) -> str:
         self.prompts.append(prompt)
         if on_token:
             on_token("A polished ")
@@ -36,7 +36,7 @@ class FakeClient:
 
 def test_generate_returns_artifact(service, project, monkeypatch) -> None:
     client = FakeClient()
-    monkeypatch.setattr(service, "_client", lambda model=None: client)
+    monkeypatch.setattr(service, "_client", lambda self, model=None, max_tokens=None: client)
 
     artifact = service.generate(str(project), "pitch")
 
@@ -50,7 +50,7 @@ def test_generate_returns_artifact(service, project, monkeypatch) -> None:
 
 def test_stream_generate_forwards_tokens(service, project, monkeypatch) -> None:
     client = FakeClient()
-    monkeypatch.setattr(service, "_client", lambda model=None: client)
+    monkeypatch.setattr(service, "_client", lambda self, model=None, max_tokens=None: client)
     tokens: list[str] = []
 
     artifact = service.stream_generate(

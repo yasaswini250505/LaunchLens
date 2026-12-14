@@ -11,7 +11,7 @@ class FakeClient:
     def __exit__(self, *args):
         return None
 
-    def complete(self, prompt: str):
+    def complete(self, prompt: str, max_tokens: int | None = None):
         return object()
 
 
@@ -26,7 +26,7 @@ def test_benchmark_records_successes() -> None:
 
 def test_benchmark_records_failures() -> None:
     class FailingClient(FakeClient):
-        def complete(self, prompt: str):
+        def complete(self, prompt: str, max_tokens: int | None = None):
             raise RuntimeError("boom")
 
     result = BenchmarkRunner(lambda model: FailingClient(model)).run(
