@@ -416,8 +416,8 @@ python -m pytest --cov=launchlens --cov-report=term-missing   # with coverage
 Push a version tag to build and attach executables for Windows and Linux:
 
 ```bash
-git tag v1.0.2
-git push origin v1.0.2
+git tag v1.0.3
+git push origin v1.0.3
 ```
 
 The GitHub Actions workflow runs tests on Python 3.11–3.13, builds `launchlens.exe` (Windows) and `launchlens` (Linux) with PyInstaller, and attaches ZIP archives + checksums to the release. The executable still needs a Groq key at runtime.
@@ -426,7 +426,15 @@ The GitHub Actions workflow runs tests on Python 3.11–3.13, builds `launchlens
 
 ## 📜 Release notes
 
-### v1.0.2 — Latest
+### v1.0.3 — Latest
+- Professional README rewrite with badges, feature table, and usage examples
+- Fixed artifact output truncation: raised default `max_completion_tokens` from 1200 to 4096
+- Added `--max-tokens` / `-t` flag to `gen` and `chat` commands
+- Fixed `chat` command NameError (missing `ctx` parameter)
+- Cross-platform Windows + Linux releases via PyInstaller
+- 11 artifact kinds, 13 commands, 60 passing tests
+
+### v1.0.2
 - Fixed secret scanning action tag (TruffleHog)
 - Added Linux release builds alongside Windows
 - Added CodeQL security analysis

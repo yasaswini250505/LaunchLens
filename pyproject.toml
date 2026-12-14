@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "launchlens"
-version = "1.0.0"
+version = "1.0.3"
 description = "A Groq-powered project showcase and career copilot"
 readme = "README.md"
 requires-python = ">=3.11"
